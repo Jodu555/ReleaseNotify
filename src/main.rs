@@ -75,7 +75,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // )
     // .await;
 
-    let tasks: JoinSet<Result<(), Box<dyn Error + Send + Sync>>> = JoinSet::new();
+    let mut tasks: JoinSet<Result<(), Box<dyn Error + Send + Sync>>> = JoinSet::new();
 
     for line in &config.watch_list {
         let (release_type, release_name) = line
@@ -87,9 +87,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let config_clone = Arc::clone(&config);
                 let state_clone = Arc::clone(&state);
                 let release_name = release_name.to_string();
-                github::handle_release_github(config_clone, state_clone, release_name)
-                    .await
-                    .expect("Failed to handle GitHub release");
+                tasks.spawn(async move {
+                    github::handle_release_github(config_clone, state_clone, release_name).await
+                });
             }
             _ => println!("Unknown release type: {}", release_type),
         }

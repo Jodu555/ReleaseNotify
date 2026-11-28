@@ -34,14 +34,15 @@ pub async fn debrief_handle_release(
     message: &String,
 ) -> Result<(), Box<dyn Error + Send + Sync>> {
     //                               \/ If we did not have a previous id we ignore
-    let is_new_release = previous_id != "" && *previous_id != *current_id;
+    let is_new_release = *previous_id != *current_id;
     if !is_new_release {
         println!(
             "No new release for {}. prev: {} curr: {}",
             release_name, previous_id, current_id,
         );
         return Ok(());
-    } else {
+    }
+    if is_new_release && previous_id != "" {
         println!(
             "New release found for {}! prev: {} curr: {}",
             &release_name, previous_id, current_id,
