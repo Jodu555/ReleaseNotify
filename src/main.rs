@@ -26,7 +26,7 @@ impl Default for Config {
     }
 }
 
-async fn read_state_file(file_path: &str) -> Result<serde_json::Value, Box<dyn Error>> {
+fn read_state_file(file_path: &str) -> Result<serde_json::Value, Box<dyn Error>> {
     let result = fs::exists(file_path).expect("Failed to check if file exists");
     if !result {
         println!("State file exists: false Creating file...");
@@ -43,7 +43,7 @@ async fn read_state_file(file_path: &str) -> Result<serde_json::Value, Box<dyn E
     Ok(state)
 }
 
-async fn read_config(file_path: &str) -> Result<Config, Box<dyn Error>> {
+fn read_config(file_path: &str) -> Result<Config, Box<dyn Error>> {
     let result = fs::exists(file_path).expect("Failed to check if file exists");
     if !result {
         let default_config = Config::default();
@@ -62,28 +62,18 @@ async fn read_config(file_path: &str) -> Result<Config, Box<dyn Error>> {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let start = Instant::now();
-    // let state = read_state_file("state.json").expect("Failed to read state file");
-    // let state = Arc::new(RwLock::new(state));
-
-    // let config = read_config("config.json").expect("Failed to read config");
-    // let config = Arc::new(config);
-
-    let state_handle = read_state_file("state.json");
-
-    let config_handle = read_config("config.json");
-
-    let (state, config): (
-        Result<serde_json::Value, Box<dyn Error>>,
-        Result<Config, Box<dyn Error>>,
-    ) = tokio::join!(state_handle, config_handle);
+    // let start = Instant::now();
+    let state = read_state_file("state.json").expect("Failed to read state file");
     let state = Arc::new(RwLock::new(state));
+
+    let config = read_config("config.json").expect("Failed to read config");
     let config = Arc::new(config);
 
-    let duration = start.elapsed();
+    // let duration = start.elapsed();
 
     dbg!(&config);
-    println!("Execution time: {:?}", duration);
+    // println!("Execution time: {:?}", duration);
+    // Just for simple testing
     // github::handle_release_github(
     //     Arc::clone(&config),
     //     Arc::clone(&state),
@@ -91,38 +81,38 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // )
     // .await;
 
-    // let mut tasks: JoinSet<Result<(), Box<dyn Error + Send + Sync>>> = JoinSet::new();
+    let mut tasks: JoinSet<Result<(), Box<dyn Error + Send + Sync>>> = JoinSet::new();
 
-    // for line in &config.watch_list {
-    //     let (release_type, release_name) = line
-    //         .split_once(" ")
-    //         .expect("String split failed. Remember to follow the pattern <type> <name>");
+    for line in &config.watch_list {
+        let (release_type, release_name) = line
+            .split_once(" ")
+            .expect("String split failed. Remember to follow the pattern <type> <name>");
 
-    //     match release_type {
-    //         "github" => {
-    //             let config_clone = Arc::clone(&config);
-    //             let state_clone = Arc::clone(&state);
-    //             let release_name = release_name.to_string();
-    //             tasks.spawn(async move {
-    //                 github::handle_release_github(config_clone, state_clone, release_name).await
-    //             });
-    //         }
-    //         _ => println!("Unknown release type: {}", release_type),
-    //     }
-    // }
-    // for result in tasks.join_all().await {
-    //     result.expect("Task results to succeed ?");
-    // }
+        match release_type {
+            "github" => {
+                let config_clone = Arc::clone(&config);
+                let state_clone = Arc::clone(&state);
+                let release_name = release_name.to_string();
+                tasks.spawn(async move {
+                    github::handle_release_github(config_clone, state_clone, release_name).await
+                });
+            }
+            _ => println!("Unknown release type: {}", release_type),
+        }
+    }
+    for result in tasks.join_all().await {
+        result.expect("Task results to succeed ?");
+    }
 
-    // let final_state = state.read().await;
+    let final_state = state.read().await;
 
-    // dbg!("Final state: {:?}", &final_state);
+    dbg!("Final state: {:?}", &final_state);
 
-    // fs::write(
-    //     "state.json",
-    //     serde_json::to_string_pretty(&*final_state).unwrap(),
-    // )
-    // .expect("Unable to write state file");
+    fs::write(
+        "state.json",
+        serde_json::to_string_pretty(&*final_state).unwrap(),
+    )
+    .expect("Unable to write state file");
     Ok(())
 }
 
