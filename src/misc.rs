@@ -59,3 +59,27 @@ pub async fn debrief_handle_release(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[tokio::test]
+    async fn prepare_handles_empty_release() {
+        let state = Arc::new(RwLock::new(json!(
+            {"present_name": "present_id:1.0.0"}
+        )));
+        let result = prepare_handle_release(&state, &"not_present_name".to_string()).await;
+        assert_eq!(result, "");
+    }
+
+    #[tokio::test]
+    async fn prepare_handles_present_release() {
+        let state = Arc::new(RwLock::new(json!(
+            {"present_name": "present_id:1.0.0"}
+        )));
+        let result = prepare_handle_release(&state, &"present_name".to_string()).await;
+        assert_eq!(result, "present_id:1.0.0");
+    }
+}
