@@ -19,6 +19,14 @@ own crontab.
 
 - [Gotify](https://gotify.net/)
 
+## Performance Measuring
+
+```bash
+DTRACE="/c/Users/<USERNAME>/.cargo/bin/blondie_dtrace.exe" cargo flamegraph
+```
+
+> Note: Needs Flamegraph installed and blondie_dtrace to work on windows
+
 ### Code Quality and AI Usage Statement
 
 > Note: This is one of my first Rust Applications.

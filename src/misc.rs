@@ -62,8 +62,14 @@ pub async fn debrief_handle_release(
 
 #[cfg(test)]
 mod tests {
+    use std::{dbg, println};
+
     use super::*;
     use serde_json::json;
+    use wiremock::{
+        Mock, MockServer, ResponseTemplate,
+        matchers::{method, path},
+    };
 
     #[tokio::test]
     async fn prepare_handles_empty_release() {
@@ -81,5 +87,44 @@ mod tests {
         )));
         let result = prepare_handle_release(&state, &"present_name".to_string()).await;
         assert_eq!(result, "present_id:1.0.0");
+    }
+
+    #[tokio::test]
+    async fn debrief_handles_new_release() {
+        let mock_server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/message"))
+            .respond_with(ResponseTemplate::new(200))
+            .expect(1)
+            .mount(&mock_server)
+            .await;
+
+        let config = Arc::new({
+            let mut inner_config = Config::default();
+            inner_config.gotify_url = mock_server.uri();
+            inner_config
+        });
+
+        let state = Arc::new(RwLock::new(json!(
+            {"present_name": "present_id:1.0.0"}
+        )));
+
+        dbg!(&state);
+        dbg!(&config);
+
+        println!("{:?}", mock_server.uri());
+
+        debrief_handle_release(
+            &state,
+            &config,
+            &"present_name".to_string(),
+            &"present_id:1.0.0".to_string(),
+            &"present_id:1.0.0".to_string(),
+            &"Test".to_string(),
+        )
+        .await
+        .expect("This to work due to the mockserver");
+
+        mock_server.verify().await;
     }
 }

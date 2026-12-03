@@ -19,3 +19,5 @@ rustc-ice-*.txt
 *.txt
 config.json
 state.json
+# The Flamegraph timinigs i generate
+flamegraph*.svg
