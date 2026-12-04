@@ -129,6 +129,15 @@ mod tests {
         .expect("This to work due to the mockserver");
 
         mock_server.verify().await;
+
+        let temp_state = state.read().await;
+
+        let written_state_id = temp_state
+            .get("present_name")
+            .expect("present_name should be present in state as what is being tested")
+            .as_str()
+            .expect("present_name should be a string as what is being tested");
+        assert_eq!(written_state_id, "present_id:1.0.1");
     }
 
     #[tokio::test]
@@ -156,6 +165,15 @@ mod tests {
         .expect("This to work due to the mockserver");
 
         mock_server.verify().await;
+
+        let temp_state = state.read().await;
+
+        let written_state_id = temp_state
+            .get("present_name")
+            .expect("present_name should be present in state as what is being tested")
+            .as_str()
+            .expect("present_name should be a string as what is being tested");
+        assert_eq!(written_state_id, "present_id:1.0.0");
     }
     #[tokio::test]
     async fn debrief_handles_same_release() {
@@ -184,5 +202,14 @@ mod tests {
         .expect("This to work due to the mockserver");
 
         mock_server.verify().await;
+
+        let temp_state = state.read().await;
+
+        let written_state_id = temp_state
+            .get("present_name")
+            .expect("present_name should be present in state as what is being tested")
+            .as_str()
+            .expect("present_name should be a string as what is being tested");
+        assert_eq!(written_state_id, "present_id:1.0.0");
     }
 }
