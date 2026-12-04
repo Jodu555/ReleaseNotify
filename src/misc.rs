@@ -4,7 +4,7 @@ use tokio::sync::RwLock;
 
 use crate::{Config, send_notification};
 
-pub async fn prepare_handle_release(
+pub async fn get_previous_release_id(
     state: &Arc<RwLock<serde_json::Value>>,
     release_name: &String,
 ) -> String {
@@ -29,10 +29,11 @@ pub async fn debrief_handle_release(
     state: &Arc<RwLock<serde_json::Value>>,
     config: &Arc<Config>,
     release_name: &String,
-    previous_id: &String,
     current_id: &String,
     message: &String,
 ) -> Result<(), Box<dyn Error + Send + Sync>> {
+    let previous_id = get_previous_release_id(state, release_name).await;
+
     //                               \/ If we did not have a previous id we ignore
     let is_new_release = *previous_id != *current_id;
     if !is_new_release {
@@ -62,13 +63,14 @@ pub async fn debrief_handle_release(
 
 #[cfg(test)]
 mod tests {
-    use std::{dbg, println};
+
+    use crate::GotifyMessageBody;
 
     use super::*;
     use serde_json::json;
     use wiremock::{
         Mock, MockServer, ResponseTemplate,
-        matchers::{method, path},
+        matchers::{body_json_schema, method, path, query_param},
     };
 
     #[tokio::test]
@@ -76,7 +78,7 @@ mod tests {
         let state = Arc::new(RwLock::new(json!(
             {"present_name": "present_id:1.0.0"}
         )));
-        let result = prepare_handle_release(&state, &"not_present_name".to_string()).await;
+        let result = get_previous_release_id(&state, &"not_present_name".to_string()).await;
         assert_eq!(result, "");
     }
 
@@ -85,23 +87,30 @@ mod tests {
         let state = Arc::new(RwLock::new(json!(
             {"present_name": "present_id:1.0.0"}
         )));
-        let result = prepare_handle_release(&state, &"present_name".to_string()).await;
+        let result = get_previous_release_id(&state, &"present_name".to_string()).await;
         assert_eq!(result, "present_id:1.0.0");
+    }
+
+    async fn expect_gotify_notification(mock_server: &MockServer, expect: Option<u64>) {
+        Mock::given(method("POST"))
+            .and(path("/message"))
+            .and(query_param("token", "test_token"))
+            .and(body_json_schema::<GotifyMessageBody>)
+            .respond_with(ResponseTemplate::new(200))
+            .expect(expect.unwrap_or(1))
+            .mount(&mock_server)
+            .await;
     }
 
     #[tokio::test]
     async fn debrief_handles_new_release() {
         let mock_server = MockServer::start().await;
-        Mock::given(method("POST"))
-            .and(path("/message"))
-            .respond_with(ResponseTemplate::new(200))
-            .expect(1)
-            .mount(&mock_server)
-            .await;
+        expect_gotify_notification(&mock_server, None).await;
 
         let config = Arc::new({
             let mut inner_config = Config::default();
             inner_config.gotify_url = mock_server.uri();
+            inner_config.gotify_token = "test_token".to_string();
             inner_config
         });
 
@@ -109,16 +118,65 @@ mod tests {
             {"present_name": "present_id:1.0.0"}
         )));
 
-        dbg!(&state);
-        dbg!(&config);
+        debrief_handle_release(
+            &state,
+            &config,
+            &"present_name".to_string(),
+            &"present_id:1.0.1".to_string(),
+            &"Test".to_string(),
+        )
+        .await
+        .expect("This to work due to the mockserver");
 
-        println!("{:?}", mock_server.uri());
+        mock_server.verify().await;
+    }
+
+    #[tokio::test]
+    async fn debrief_handles_empty_release() {
+        let mock_server = MockServer::start().await;
+        expect_gotify_notification(&mock_server, Some(0)).await;
+
+        let config = Arc::new({
+            let mut inner_config = Config::default();
+            inner_config.gotify_url = mock_server.uri();
+            inner_config.gotify_token = "test_token".to_string();
+            inner_config
+        });
+
+        let state = Arc::new(RwLock::new(json!({})));
 
         debrief_handle_release(
             &state,
             &config,
             &"present_name".to_string(),
             &"present_id:1.0.0".to_string(),
+            &"Test".to_string(),
+        )
+        .await
+        .expect("This to work due to the mockserver");
+
+        mock_server.verify().await;
+    }
+    #[tokio::test]
+    async fn debrief_handles_same_release() {
+        let mock_server = MockServer::start().await;
+        expect_gotify_notification(&mock_server, Some(0)).await;
+
+        let config = Arc::new({
+            let mut inner_config = Config::default();
+            inner_config.gotify_url = mock_server.uri();
+            inner_config.gotify_token = "test_token".to_string();
+            inner_config
+        });
+
+        let state = Arc::new(RwLock::new(json!(
+            {"present_name": "present_id:1.0.0"}
+        )));
+
+        debrief_handle_release(
+            &state,
+            &config,
+            &"present_name".to_string(),
             &"present_id:1.0.0".to_string(),
             &"Test".to_string(),
         )

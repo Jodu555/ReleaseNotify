@@ -116,6 +116,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+#[derive(Deserialize, Serialize)]
+struct GotifyMessageBody {
+    title: String,
+    message: String,
+    priority: u64,
+}
+
 async fn send_notification(
     config: &Config,
     title: &str,
@@ -127,13 +134,16 @@ async fn send_notification(
         &config.gotify_url, &config.gotify_token
     );
     let client = reqwest::Client::new();
+
+    let request = GotifyMessageBody {
+        title: title.to_string(),
+        message: message.to_string(),
+        priority: 5,
+    };
+
     let _response = client
         .post(&gotify_url)
-        .json(&serde_json::json!({
-            "title": title,
-            "message": message,
-            "priority": 5
-        }))
+        .json(&request)
         .send()
         .await
         .expect("Failed to send Gotify Message");

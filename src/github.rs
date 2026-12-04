@@ -9,8 +9,6 @@ pub async fn handle_release_github(
     state: Arc<RwLock<serde_json::Value>>,
     release_name: String,
 ) -> Result<(), Box<dyn Error + Send + Sync>> {
-    let previous_id = misc::prepare_handle_release(&state, &release_name).await;
-
     let feedurl = format!("https://github.com/{}/releases.atom", release_name);
     let content = reqwest::get(feedurl).await?.bytes().await?;
     let parsed_feed = better_feed::parser::parse(&content[..])?;
@@ -36,14 +34,6 @@ pub async fn handle_release_github(
         message = format!("{}https://github.com/{}", title_text, &release_name)
     }
 
-    misc::debrief_handle_release(
-        &state,
-        &config,
-        &release_name,
-        &previous_id,
-        &current_id,
-        &message,
-    )
-    .await?;
+    misc::debrief_handle_release(&state, &config, &release_name, &current_id, &message).await?;
     Ok(())
 }
