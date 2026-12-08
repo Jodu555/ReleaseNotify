@@ -64,11 +64,12 @@ jobs:
       - name: Build release binary
         run: cargo build --release --target ${{ matrix.target }}
 
+      - run: ls -la target/${{ matrix.target }}/release/
+
       - name: Upload binary artifact
         uses: actions/upload-artifact@v3
         with:
           archive: false
-          name: release-binary-${{ matrix.target }}
           path: target/${{ matrix.target }}/release/ReleaseNotify
 
   build-windows:
@@ -99,9 +100,10 @@ jobs:
       - name: Build release binary
         run: cargo build --release --target x86_64-pc-windows-gnu
 
+      - run: ls -la target/x86_64-pc-windows-gnu/release/
+
       - name: Upload binary artifact
         uses: actions/upload-artifact@v3
         with:
           archive: false
-          name: release-binary-windows.exe
           path: target/x86_64-pc-windows-gnu/release/ReleaseNotify.exe
