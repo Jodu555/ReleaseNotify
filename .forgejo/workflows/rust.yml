@@ -19,10 +19,12 @@ jobs:
       - name: Run tests
         run: cargo test
 
-  build:
-    name: Build (${{ matrix.target }})
+  build-linux:
+    name: Build Linux (${{ matrix.target }})
     runs-on: docker
     needs: test
+    container:
+      image: rust:bullseye
 
     strategy:
       fail-fast: false
@@ -30,7 +32,39 @@ jobs:
         target:
           - x86_64-unknown-linux-gnu
           - aarch64-unknown-linux-gnu
-          - x86_64-pc-windows-gnu
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install cross-compilation dependencies
+        run: |
+          apt-get update
+          apt-get install -y gcc-aarch64-linux-gnu
+
+      - name: Install Rust target
+        run: rustup target add ${{ matrix.target }}
+
+      - name: Configure ARM64 linker
+        if: matrix.target == 'aarch64-unknown-linux-gnu'
+        run: |
+          mkdir -p .cargo
+          echo '[target.aarch64-unknown-linux-gnu]' >> .cargo/config.toml
+          echo 'linker = "aarch64-linux-gnu-gcc"' >> .cargo/config.toml
+
+      - name: Build release binary
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-binary-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/
+
+  build-windows:
+    name: Build Windows
+    runs-on: docker
+    needs: test
 
     steps:
       - name: Checkout repository
@@ -39,29 +73,24 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update
-          apt-get install -y gcc-aarch64-linux-gnu gcc-mingw-w64-x86-64
+          apt-get install -y gcc-mingw-w64-x86-64
 
-      - name: Install Rust toolchain and targets
+      - name: Install Rust toolchain
         uses: https://github.com/dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: x86_64-pc-windows-gnu
 
-      - name: Configure cross-compilation
+      - name: Configure linker
         run: |
           mkdir -p .cargo
-          cat >> .cargo/config.toml <<'EOF'
-          [target.aarch64-unknown-linux-gnu]
-          linker = "aarch64-linux-gnu-gcc"
-
-          [target.x86_64-pc-windows-gnu]
-          linker = "x86_64-w64-mingw32-gcc"
-          EOF
+          echo '[target.x86_64-pc-windows-gnu]' >> .cargo/config.toml
+          echo 'linker = "x86_64-w64-mingw32-gcc"' >> .cargo/config.toml
 
       - name: Build release binary
-        run: cargo build --release --target ${{ matrix.target }}
+        run: cargo build --release --target x86_64-pc-windows-gnu
 
       - name: Upload binary artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          name: release-binary-${{ matrix.target }}
-          path: target/${{ matrix.target }}/release/
+          name: release-binary-windows
+          path: target/x86_64-pc-windows-gnu/release/
