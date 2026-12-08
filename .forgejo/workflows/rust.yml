@@ -68,7 +68,7 @@ jobs:
         uses: actions/upload-artifact@v3
         with:
           name: release-binary-${{ matrix.target }}
-          path: target/${{ matrix.target }}/release/
+          path: target/${{ matrix.target }}/release/ReleaseNotify
 
   build-windows:
     name: Build Windows
@@ -101,5 +101,5 @@ jobs:
       - name: Upload binary artifact
         uses: actions/upload-artifact@v3
         with:
-          name: release-binary-windows
-          path: target/x86_64-pc-windows-gnu/release/
+          name: release-binary-windows.exe
+          path: target/x86_64-pc-windows-gnu/release/ReleaseNotify.exe

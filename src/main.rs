@@ -31,8 +31,6 @@ fn read_state_file(file_path: &str) -> Result<serde_json::Value, Box<dyn Error>>
     if !result {
         println!("State file exists: false Creating file...");
         fs::write(file_path, "{}").expect("Unable to write state file");
-    } else {
-        println!("State file exists: true");
     }
 
     let string = fs::read_to_string(file_path).expect("Unable to read state file");
@@ -62,24 +60,22 @@ fn read_config(file_path: &str) -> Result<Config, Box<dyn Error>> {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // let start = Instant::now();
-    let state = read_state_file("state.json").expect("Failed to read state file");
-    let state = Arc::new(RwLock::new(state));
+    let start = Instant::now();
 
-    let config = read_config("config.json").expect("Failed to read config");
+    let config_path = std::env::var("CONFIG_PATH").unwrap_or_else(|_| "config.json".to_string());
+    let state_path = std::env::var("STATE_PATH").unwrap_or_else(|_| "state.json".to_string());
+
+    println!("Program Start with following paths:");
+    println!(" - Config Path: {}", config_path);
+    println!(" - State Path: {}", state_path);
+
+    let config = read_config(config_path.as_str()).expect("Failed to read config");
     let config = Arc::new(config);
 
-    // let duration = start.elapsed();
+    let state = read_state_file(state_path.as_str()).expect("Failed to read state file");
+    let state = Arc::new(RwLock::new(state));
 
     dbg!(&config);
-    // println!("Execution time: {:?}", duration);
-    // Just for simple testing
-    // github::handle_release_github(
-    //     Arc::clone(&config),
-    //     Arc::clone(&state),
-    //     "immich-app/immich".to_string(),
-    // )
-    // .await;
 
     let mut tasks: JoinSet<Result<(), Box<dyn Error + Send + Sync>>> = JoinSet::new();
 
@@ -106,13 +102,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let final_state = state.read().await;
 
-    dbg!("Final state: {:?}", &final_state);
+    dbg!(&final_state);
 
     fs::write(
-        "state.json",
+        state_path,
         serde_json::to_string_pretty(&*final_state).unwrap(),
     )
     .expect("Unable to write state file");
+
+    let duration = start.elapsed();
+    dbg!(duration);
+
     Ok(())
 }
 
