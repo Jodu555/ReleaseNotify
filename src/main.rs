@@ -41,7 +41,7 @@ fn read_state_file(file_path: &str) -> Result<serde_json::Value, Box<dyn Error>>
     Ok(state)
 }
 
-fn read_config(file_path: &str) -> Result<Config, Box<dyn Error>> {
+fn read_config_file(file_path: &str) -> Result<Config, Box<dyn Error>> {
     let result = fs::exists(file_path).expect("Failed to check if file exists");
     if !result {
         let default_config = Config::default();
@@ -69,7 +69,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!(" - Config Path: {}", config_path);
     println!(" - State Path: {}", state_path);
 
-    let config = read_config(config_path.as_str()).expect("Failed to read config");
+    let config = read_config_file(config_path.as_str()).expect("Failed to read config");
     let config = Arc::new(config);
 
     let state = read_state_file(state_path.as_str()).expect("Failed to read state file");
