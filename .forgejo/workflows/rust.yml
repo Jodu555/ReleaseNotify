@@ -70,7 +70,8 @@ jobs:
         uses: actions/upload-artifact@v3
         with:
           archive: false
-          path: target/${{ matrix.target }}/release/ReleaseNotify-${{ matrix.target }}
+          name: ReleaseNotify-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/ReleaseNotify
 
   build-windows:
     name: Build Windows
@@ -106,4 +107,5 @@ jobs:
         uses: actions/upload-artifact@v3
         with:
           archive: false
+          name: ReleaseNotify-x86_64-pc-windows-gnu.exe
           path: target/x86_64-pc-windows-gnu/release/ReleaseNotify-x86_64-pc-windows-gnu.exe
