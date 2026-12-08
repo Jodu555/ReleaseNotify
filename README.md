@@ -2,6 +2,8 @@
 
 This is a simple Project that once invoked watches for changes and notifies the user of them.
 
+The Build Artifacts of this are hosted on: [My Mirror](https://forgejo.jodu555.de/Jodu555/ReleaseNotify)
+
 ## Usage
 
 The intended Usage for this is to be just put onto any server and invoked via the Server's
