@@ -1,4 +1,4 @@
-use std::{dbg, error::Error, sync::Arc};
+use std::{error::Error, sync::Arc};
 
 use better_feed::model::Entry;
 use tokio::sync::RwLock;
