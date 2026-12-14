@@ -72,6 +72,7 @@ jobs:
         uses: actions/upload-artifact@v3
         with:
           archive: false
+          name: ReleaseNotify-${{ matrix.target }}
           path: target/${{ matrix.target }}/release/ReleaseNotify-${{ matrix.target }}
 
   build-windows:
