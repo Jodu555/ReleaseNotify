@@ -5,9 +5,11 @@ use tokio::sync::RwLock;
 use tokio::task::JoinSet;
 use tokio::time::Instant;
 
-pub mod github;
-
 pub mod misc;
+
+pub mod codeberg;
+pub mod generic_git_hoster;
+pub mod github;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Config {
@@ -83,14 +85,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let (release_type, release_name) = line
             .split_once(" ")
             .expect("String split failed. Remember to follow the pattern <type> <name>");
+        let config_clone = Arc::clone(&config);
+        let state_clone = Arc::clone(&state);
+        let release_name = release_name.to_string();
 
         match release_type {
             "github" => {
-                let config_clone = Arc::clone(&config);
-                let state_clone = Arc::clone(&state);
-                let release_name = release_name.to_string();
                 tasks.spawn(async move {
                     github::handle_release_github(config_clone, state_clone, release_name).await
+                });
+            }
+            "codeberg" => {
+                tasks.spawn(async move {
+                    codeberg::handle_release_codeberg(config_clone, state_clone, release_name).await
                 });
             }
             _ => println!("Unknown release type: {}", release_type),
