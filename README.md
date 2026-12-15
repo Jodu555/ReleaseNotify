@@ -16,6 +16,7 @@ own crontab.
 ## Currently Implemented Watchers
 
 - [Github Releases](https://github.com)
+- [Codeberg Releases](https://codeberg.org)
 
 ## Currently Implemented Notification Backend
 
