@@ -10,6 +10,7 @@ pub mod misc;
 pub mod codeberg;
 pub mod generic_git_hoster;
 pub mod github;
+pub mod gitlab;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Config {
@@ -98,6 +99,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "codeberg" => {
                 tasks.spawn(async move {
                     codeberg::handle_release_codeberg(config_clone, state_clone, release_name).await
+                });
+            }
+            "gitlab" => {
+                tasks.spawn(async move {
+                    gitlab::handle_release_gitlab(config_clone, state_clone, release_name).await
                 });
             }
             _ => println!("Unknown release type: {}", release_type),

@@ -17,6 +17,7 @@ own crontab.
 
 - [Github Releases](https://github.com)
 - [Codeberg Releases](https://codeberg.org)
+- [Gitlab Releases](https://gitlab.com)
 
 ## Currently Implemented Notification Backend
 
